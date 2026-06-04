@@ -6,12 +6,14 @@ const flux_merged = require('./download-flux-merged-fp8.json')
 module.exports = async (kernel, info) => {
   let run = [
     {
+      when: "{{!exists('app')}}",
       method: "shell.run",
       params: {
         message: "git clone https://github.com/comfyanonymous/ComfyUI app"
       }
     },
     {
+      when: "{{!exists('workflows/ComfyUI_examples')}}",
       method: "shell.run",
       params: {
         message: "git clone https://github.com/comfyanonymous/ComfyUI_examples",
@@ -19,6 +21,7 @@ module.exports = async (kernel, info) => {
       }
     },
     {
+      when: "{{!exists('app/custom_nodes/ComfyUI-Manager')}}",
       method: "shell.run",
       params: {
         message: "git clone https://github.com/ltdrdata/ComfyUI-Manager",
@@ -31,20 +34,10 @@ module.exports = async (kernel, info) => {
         venv: "env",
         path: "app",
         message: [
-          "uv pip install -r requirements.txt",
-          "uv pip install -U bitsandbytes"
+          "uv pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu --force-reinstall",
+          "uv pip install -r ../requirements-pinokio-cpu.txt",
+          "python -c \"import alembic, aiohttp, blake3, comfy_aimdo.host_buffer; print('CPU dependencies verified')\""
         ]
-      }
-    },
-    {
-      method: "script.start",
-      params: {
-        uri: "torch.js",
-        params: {
-          venv: "env",
-          path: "app",
-          // xformers: true
-        }
       }
     },
     {
@@ -107,21 +100,16 @@ module.exports = async (kernel, info) => {
         },
         path: "app",
         message: [
-          "{{platform === 'win32' && gpu === 'amd' ? 'python main.py --directml' : 'python main.py'}}"
+          "python main.py --cpu"
         ],
         on: [{
           "event": "/http:\/\/[a-zA-Z0-9.]+:[0-9]+/",
           "kill": true
-        }, {
-          "event": "/errno/i",
-          "break": false
-        }, {
-          "event": "/error:/i",
-          "break": false
         }]
       }
     },
     {
+      "when": "{{!exists('app/user/default/workflows/ComfyUI_examples')}}",
       method: "shell.run",
       params: {
         message: [
@@ -131,6 +119,7 @@ module.exports = async (kernel, info) => {
       }
     },
     {
+      "when": "{{!exists('app/user/default/workflows/comfy_json_workflow')}}",
       method: "shell.run",
       params: {
         message: [
